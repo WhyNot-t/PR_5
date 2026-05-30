@@ -73,5 +73,52 @@ namespace PR_5.Models
             }
             return result;
         }
+
+        // Добавление без привязки к client/employee (для WPF формы)
+        public void AddUserSimple(User user)
+        {
+            string sql = @"INSERT INTO users (login, password_hash, role)
+                   VALUES (@login, @password_hash, @role)";
+
+            using (var conn = new Npgsql.NpgsqlConnection(_connectionString))
+            using (var cmd = new Npgsql.NpgsqlCommand(sql, conn))
+            {
+                cmd.Parameters.AddWithValue("@login", user.Login);
+                cmd.Parameters.AddWithValue("@password_hash", user.PasswordHash);
+                cmd.Parameters.AddWithValue("@role", user.Role ?? "Менеджер");
+                conn.Open();
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        // Проверка логина и пароля при входе
+        public bool CheckCredentials(string login, string passwordHash)
+        {
+            string sql = "SELECT COUNT(1) FROM users WHERE login = @login AND password_hash = @hash";
+
+            using (var conn = new Npgsql.NpgsqlConnection(_connectionString))
+            using (var cmd = new Npgsql.NpgsqlCommand(sql, conn))
+            {
+                cmd.Parameters.AddWithValue("@login", login);
+                cmd.Parameters.AddWithValue("@hash", passwordHash);
+                conn.Open();
+                return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            }
+        }
+
+        public string GetUserRole(string login, string passwordHash)
+        {
+            string sql = "SELECT role FROM users WHERE login = @login AND password_hash = @hash";
+
+            using (var conn = new Npgsql.NpgsqlConnection(_connectionString))
+            using (var cmd = new Npgsql.NpgsqlCommand(sql, conn))
+            {
+                cmd.Parameters.AddWithValue("@login", login);
+                cmd.Parameters.AddWithValue("@hash", passwordHash);
+                conn.Open();
+                var result = cmd.ExecuteScalar();
+                return result?.ToString();
+            }
+        }
     }
 }
